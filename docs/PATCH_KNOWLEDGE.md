@@ -37,29 +37,43 @@ can be wrong, and keep the downloaded file and its hash with the data.
 
 ## Patch calendar
 
-The patch is assigned from `matches.game_datetime` (UTC) using a checked-in
-calendar file, `data/patch_calendar.csv`:
+**Implemented** in `services/patches/calendar.py` (tests in `tests/patches/`).
+The patch is assigned from `matches.game_creation` (UTC, match start) using the
+checked-in calendar `data/patch_calendar.csv`:
 
 ```
-patch,starts_utc,source,confidence
-16.18,2026-09-10T00:00:00Z,<where the date came from>,approximate
-16.19,2026-09-23T00:00:00Z,...,approximate
-16.20,2026-10-07T00:00:00Z,...,approximate
+patch,client_version,released_on,source,drop_evidence,label_confidence
+18.2,16.18,2026-09-09,Patch notes (placeholder),,inferred
+18.3,16.19,2026-09-23,Patch notes (placeholder),,inferred
+18.4,16.20,2026-10-07,Patch notes (placeholder),,inferred
 ```
 
-The rows above are placeholders. CommunityDragon's folder dates (16.18 on
-09-10, 16.19 on 09-23, 16.20 on 10-07) are extraction times, not live release
-times, and the data shows they can't stand in for them: `DA_Artifact_Hullcrusher`
-is missing from the 16.18 file but appears in matches from 2026-09-18. Before
-the calendar is trusted, each start date needs a dated source, such as Riot's
-patch notes or the published patch schedule, recorded in the `source` column.
+- `patch` is the TFT patch-notes label; `client_version` is the game client
+  version CommunityDragon uses for its folders. The owner says the live patch
+  is 18.4 as of 2026-10-18. The 18.x to 16.x pairing is inferred from the
+  two-week cadence and CommunityDragon's latest folder (16.20, 2026-10-07),
+  hence `label_confidence = inferred`.
+- `released_on` is the Pacific date the patch went live, usually a Wednesday.
+  `source` is "Patch notes (placeholder)" until real patch notes are linked.
+- `drop_evidence` records what showed the patch dropped: server downtime or a
+  Riot routine-maintenance notice, with its time. Empty until observed.
+- CommunityDragon folder dates are extraction times and are not used as
+  release dates: `DA_Artifact_Hullcrusher` is missing from the 16.18 file but
+  appears in matches from 2026-09-18.
 
 Rules:
-- A match gets the latest patch whose `starts_utc` is at or before its start time.
-- Matches within 24 hours after a boundary get `patch_confidence = 'boundary'`,
-  because regional rollout times differ. Analysis can exclude them.
-- A match before the first row, or after a row marked as the last known patch,
-  gets a null patch. It is never guessed.
+- A patch goes live at 00:00 Pacific on `released_on`. A match gets the latest
+  patch that started at or before the match's start.
+- Matches in the first 24 hours of a patch get confidence `boundary`, because
+  rollout and maintenance times vary. Analysis can exclude them.
+- Before the first row, or more than 14 days after the latest release (a
+  newer patch has probably shipped but isn't recorded yet), the patch is null
+  with a reason. It is never guessed. **Add each new patch as a calendar row
+  on its release Wednesday.**
+
+Result on the current database (2026-10-18): 18.2: 19 matches, 18.3: 630,
+18.4: 62. All 62 matches on 18.4 are `boundary`, because collection ran within
+a day of the patch.
 
 ## Name lookup
 
@@ -94,12 +108,23 @@ with a SHA-256, in the same way as the raw match archive.
 - Name coverage per table and patch: matched, matched by fallback, unmatched.
 - Every calendar row has a non-empty `source`.
 
-## Open decisions (owner)
+## Decisions
 
+Decided 2026-10-18 by the owner:
+- Patch dates: the Wednesday drop day, with "Patch notes (placeholder)" as the
+  source and drop evidence (downtime or maintenance notice) noted when seen.
+- Schema version 1 while testing.
+
+Still open:
 1. Accept CommunityDragon as the name source?
-2. Which source to use for patch start dates?
-3. The `boundary` window: 24 hours, or something else?
-4. Keep schema version 1 (new tables only), or move to 2?
+2. The `boundary` window: 24 hours (implemented default), or something else?
+
+## Next steps
+
+1. Name tables (`ref_units`, `ref_items`, `ref_traits`) from CommunityDragon,
+   once it's accepted as the source.
+2. `patches` and `match_patch` tables written by `scripts/build_database.py`,
+   plus the validation checks below.
 
 ## Not in scope
 
