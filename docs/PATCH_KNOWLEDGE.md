@@ -115,16 +115,24 @@ Decided 2026-10-18 by the owner:
   source and drop evidence (downtime or maintenance notice) noted when seen.
 - Schema version 1 while testing.
 
-Still open:
-1. Accept CommunityDragon as the name source?
-2. The `boundary` window: 24 hours (implemented default), or something else?
+- CommunityDragon as the name source.
+- A 24-hour `boundary` window.
 
-## Next steps
+## Status (2026-10-18)
 
-1. Name tables (`ref_units`, `ref_items`, `ref_traits`) from CommunityDragon,
-   once it's accepted as the source.
-2. `patches` and `match_patch` tables written by `scripts/build_database.py`,
-   plus the validation checks below.
+Implemented: calendar (`services/patches/calendar.py`), names
+(`services/patches/names.py`) and the patch tables (`services/patches/build.py`).
+Run order after collecting or rebuilding:
+
+```
+python scripts/fetch_patch_data.py     # once per new calendar row
+python scripts/build_patch_tables.py
+```
+
+Result on the current database: every unit (66), item (139) and trait (36)
+is named for 18.2, 18.3 and 18.4. One 18.2 item (`DA_Artifact_Hullcrusher`)
+comes from the 18.3 file. `build_database.py` does not call the patch build
+yet, and the validation additions below are not implemented.
 
 ## Not in scope
 
