@@ -86,6 +86,11 @@ class TftDatabase:
         """Record a raw file that was not inserted (invalid or failed), removing any older copy of it."""
         self._transaction(lambda: (self._delete_match(log["match_id"]), self._insert(INGESTION_LOG.name, [log])))
 
+    def replace_tables(self, rows_by_table: dict[str, list[dict]]) -> None:
+        """Replace the full contents of derived tables in one transaction."""
+        self._transaction(lambda: [(self.con.execute(f"DELETE FROM {name}"), self._insert(name, rows))
+                                   for name, rows in rows_by_table.items()])
+
     def touch(self) -> None:
         self.con.execute("UPDATE dataset_info SET last_updated_at = ? WHERE id = 1", [self._now()])
 

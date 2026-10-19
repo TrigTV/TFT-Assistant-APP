@@ -135,7 +135,56 @@ INGESTION_LOG = Table("ingestion_log", (
     ("error", "VARCHAR"),
 ), ("match_id",))
 
+# --- Patch knowledge (docs/PATCH_KNOWLEDGE.md) -------------------------------------
+# Derived tables: services/patches/build.py replaces their contents on every run
+# from data/patch_calendar.csv and the CommunityDragon files in storage/raw/cdragon/.
+# They never change what the match tables above mean.
+
+PATCHES = Table("patches", (
+    ("patch", "VARCHAR NOT NULL"),           # TFT patch-notes label, e.g. "18.4"
+    ("client_version", "VARCHAR NOT NULL"),  # CommunityDragon folder, e.g. "16.20"
+    ("released_on", "DATE NOT NULL"),        # Pacific date it went live
+    ("starts_utc", "TIMESTAMP NOT NULL"),
+    ("source", "VARCHAR NOT NULL"),
+    ("drop_evidence", "VARCHAR"),
+    ("label_confidence", "VARCHAR NOT NULL"),
+    ("cdragon_sha256", "VARCHAR"),           # null when the patch's file isn't downloaded
+), ("patch",))
+
+MATCH_PATCH = Table("match_patch", (
+    ("match_id", "VARCHAR NOT NULL"),
+    ("patch", "VARCHAR"),                    # inferred from game_creation; matches.patch stays Riot's value
+    ("confidence", "VARCHAR NOT NULL"),      # normal | boundary | none
+    ("reason", "VARCHAR"),                   # why patch is null
+), ("match_id",))
+
+REF_UNITS = Table("ref_units", (
+    ("patch", "VARCHAR NOT NULL"),
+    ("character_id", "VARCHAR NOT NULL"),
+    ("name", "VARCHAR NOT NULL"),
+    ("cost", "INTEGER"),
+    ("traits", "VARCHAR"),                   # JSON list of trait display names
+    ("name_source_patch", "VARCHAR NOT NULL"),  # differs from patch when filled from a later file
+), ("patch", "character_id"))
+
+REF_ITEMS = Table("ref_items", (
+    ("patch", "VARCHAR NOT NULL"),
+    ("item_id", "VARCHAR NOT NULL"),
+    ("name", "VARCHAR NOT NULL"),
+    ("name_source_patch", "VARCHAR NOT NULL"),
+), ("patch", "item_id"))
+
+REF_TRAITS = Table("ref_traits", (
+    ("patch", "VARCHAR NOT NULL"),
+    ("trait_name", "VARCHAR NOT NULL"),
+    ("name", "VARCHAR NOT NULL"),
+    ("breakpoints", "VARCHAR"),              # JSON list of unit counts
+    ("name_source_patch", "VARCHAR NOT NULL"),
+), ("patch", "trait_name"))
+
+PATCH_TABLES = (PATCHES, MATCH_PATCH, REF_UNITS, REF_ITEMS, REF_TRAITS)
+
 # Tables filled from a match, parent first.
 MATCH_TABLES = (MATCHES, PARTICIPANTS, UNITS, UNIT_ITEMS, TRAITS, AUGMENTS)
-ALL_TABLES = (DATASET_INFO, *MATCH_TABLES, INGESTION_LOG)
+ALL_TABLES = (DATASET_INFO, *MATCH_TABLES, INGESTION_LOG, *PATCH_TABLES)
 TABLES = {t.name: t for t in ALL_TABLES}
