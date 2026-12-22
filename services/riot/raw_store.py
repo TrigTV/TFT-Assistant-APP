@@ -9,7 +9,10 @@ from __future__ import annotations
 import os
 import re
 import tempfile
+import time
 from pathlib import Path
+
+RENAME_WAITS = (0.1, 0.5, 2.0)  # seconds; Windows refuses to replace a file while something reads it
 
 MATCH_ID_RE = re.compile(r"^[A-Z0-9]{2,6}_\d+$")
 
@@ -42,8 +45,17 @@ def atomic_write(path: str | os.PathLike, data: bytes) -> Path:
     try:
         with os.fdopen(fd, "wb") as f:
             f.write(data)
-        os.replace(tmp, path)
+        _replace(tmp, path)
     except BaseException:
         Path(tmp).unlink(missing_ok=True)
         raise
     return path
+
+
+def _replace(tmp: str, path: Path) -> None:
+    for wait in RENAME_WAITS:
+        try:
+            return os.replace(tmp, path)
+        except PermissionError:
+            time.sleep(wait)
+    os.replace(tmp, path)

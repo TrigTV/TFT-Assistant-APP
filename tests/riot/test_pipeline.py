@@ -1,8 +1,10 @@
 import io
 import json
+import os
 import tempfile
 import unittest
 from pathlib import Path
+from unittest import mock
 
 from scripts import riot_smoke_test
 from services.riot import RawMatchStore, RiotClient, RiotConfig
@@ -27,6 +29,20 @@ class RawStoreTests(unittest.TestCase):
             for bad in ("../etc/passwd", "NA1_12/../x", "na1_1", ""):
                 with self.assertRaises(ValueError):
                     store.path_for(bad)
+
+    def test_saving_waits_while_something_reads_the_old_file(self):
+        real, tries = os.replace, []
+
+        def busy_twice(*args):
+            tries.append(1)
+            if len(tries) < 3:
+                raise PermissionError(5, "Access is denied")
+            real(*args)
+
+        with tempfile.TemporaryDirectory() as tmp, mock.patch("os.replace", busy_twice), mock.patch("time.sleep"):
+            store = RawMatchStore(tmp)
+            store.save_bytes("NA1_1", b"{}")
+            self.assertEqual((store.load_bytes("NA1_1"), len(list(Path(tmp).iterdir()))), (b"{}", 1))
 
 
 class FirstDataFlowTests(unittest.TestCase):
