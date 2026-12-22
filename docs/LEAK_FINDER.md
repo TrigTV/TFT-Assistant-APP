@@ -10,7 +10,10 @@ one person.
 games. They have more items on one-star units, more three-star units, more unspent gold
 and more unbuilt components. Diamond boards already look almost like Challenger boards.**
 
-The claims and rules were fixed before any of the test games were read, and the test was
+About one player, the study can say something after 20 games for a third of people, and it
+is right about 90% of the time when it does.
+
+The claims and rules were fixed before any of the test games were read, and each test was
 run once.
 
 ## The data
@@ -141,7 +144,23 @@ the first two samples.
 
 ### Result of the second test
 
-Not run yet.
+**It passed.** Run once, on 216 new players and 8,450 new games. Of those players, 187 had
+enough ranked games to check.
+
+| | Right | 95% range | Calls |
+| --- | --- | --- | --- |
+| Sure calls | 90% | 83 to 96 | 115 |
+| North America alone | 93% | 83 to 100 | 45 |
+| Europe West alone | 89% | 76 to 98 | 36 |
+| Korea alone | 88% | 72 to 100 | 34 |
+
+- The model expected 93%, which is inside the range.
+- After 20 games, 62 of the 187 players (33%) got at least one sure call. For the other two
+  thirds the tool has nothing to say yet.
+- Always giving the commoner answer would have been right 43% of the time.
+- With each rank's games dealt out at random, the tool made 15 sure calls instead of 115,
+  and those were right 47% of the time.
+- Each server alone has too few calls to settle anything by itself.
 
 ## Part 3: what wins a fight
 

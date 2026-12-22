@@ -1,0 +1,60 @@
+{
+  "tested_on": [
+    "20261222T121129Z",
+    "20261222T121133Z",
+    "20261222T121138Z"
+  ],
+  "tool_sha256": "b14d93a0b8a68e3a738449e644b34022fdeba0633a9140bc2328deb5307bafaf",
+  "players": 216,
+  "matches": 8450,
+  "calls": {
+    "tested": 187,
+    "right": 90.43478260869566,
+    "low": 83.33333333333333,
+    "high": 95.72649572649573,
+    "calls": 115,
+    "sources": 62,
+    "expected": 93.17766951186083,
+    "one_answer": 43.47826086956522,
+    "holds": true
+  },
+  "calls_by_server": {
+    "NA1": {
+      "tested": 55,
+      "right": 93.33333333333333,
+      "low": 82.85714285714286,
+      "high": 100.0,
+      "calls": 45,
+      "sources": 23,
+      "expected": 93.54147889013468,
+      "one_answer": 48.888888888888886,
+      "holds": true
+    },
+    "EUW1": {
+      "tested": 64,
+      "right": 88.88888888888889,
+      "low": 75.65878378378379,
+      "high": 97.5015243902439,
+      "calls": 36,
+      "sources": 16,
+      "expected": 93.3965457190365,
+      "one_answer": 58.333333333333336,
+      "holds": false
+    },
+    "KR": {
+      "tested": 68,
+      "right": 88.23529411764706,
+      "low": 72.4978448275862,
+      "high": 100.0,
+      "calls": 34,
+      "sources": 23,
+      "expected": 92.4644058212536,
+      "one_answer": 47.05882352941176,
+      "holds": false
+    }
+  },
+  "swapped": {
+    "calls": 14.7,
+    "right": 47.27891156462585
+  }
+}
