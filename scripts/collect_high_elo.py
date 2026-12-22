@@ -39,9 +39,7 @@ def run(client: RiotClient, archive: MatchArchive, settings: CollectSettings, *,
         say(f"Resuming run {this_run.run_id}: {before.players_scanned}/{before.players_selected} players "
             f"scanned, {before.matches_saved} matches saved so far.\n")
     else:
-        say(f"Starting run {this_run.run_id}: top {settings.players} "
-            f"{' + '.join(t.title() for t in settings.tiers)} players, up to {settings.matches_per_player} "
-            f"matches each ({config.platform} / {config.region}).\n")
+        say(f"Starting run {this_run.run_id}: {settings.describe()} ({config.platform} / {config.region}).\n")
 
     code, note = 0, None
     try:

@@ -28,7 +28,8 @@ class FakeRiot:
     """Maps URL paths to queued (status, headers, body) responses.
 
     A route with several queued responses returns them in order and then
-    repeats the last one. Use as a context manager.
+    repeats the last one. A route ending in "?page=2" answers only that page.
+    Use as a context manager.
     """
 
     def __init__(self):
@@ -53,7 +54,8 @@ class FakeRiot:
                            "headers": dict(request.headers), "timeout": kwargs.get("timeout")})
         if self.raise_errors:
             raise self.raise_errors.pop(0)
-        queue = self.routes.get(unquote(parts.path))
+        path, page = unquote(parts.path), parse_qs(parts.query).get("page", ["1"])[0]
+        queue = self.routes.get(f"{path}?page={page}") or self.routes.get(path)
         if not queue:
             status, headers, body = 404, {}, b'{"status":{"message":"Data not found","status_code":404}}'
         else:

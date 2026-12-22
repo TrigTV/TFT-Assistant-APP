@@ -26,6 +26,10 @@ class LeagueService:
         """The untouched challenger/grandmaster/master league, for saving as received."""
         return self._client.apex_league(tier)
 
+    def division_response(self, tier: str, division: str, page: int = 1) -> RiotResponse:
+        """The untouched page of players in one division below Master."""
+        return self._client.league_division(tier, division, page)
+
     def challenger(self) -> dict:
         return self._client.challenger_league()
 

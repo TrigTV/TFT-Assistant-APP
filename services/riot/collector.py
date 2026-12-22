@@ -1,6 +1,6 @@
-"""Milestone 2: a raw match library built from high Elo players.
+"""A raw match library built from the ladder: the top players, or a random sample of each rank.
 
-    Challenger + Grandmaster ladders -> PUUIDs -> match IDs -> dedupe
+    ladders -> PUUIDs -> match IDs -> dedupe
         -> each unseen match downloaded once -> MatchArchive (raw JSON + metadata)
 
 Each run keeps the ladders it picked players from (Riot's bytes) and its
@@ -12,23 +12,29 @@ it. Nothing is normalized or analyzed here.
 from __future__ import annotations
 
 import json
+import random
 import time
 from collections import Counter
-from dataclasses import dataclass, field
+from dataclasses import asdict, dataclass, field
+from itertools import zip_longest
 from pathlib import Path
 from typing import Callable
 
 from .archive import MatchArchive, utc_now
 from .client import RiotClient
-from .endpoints import LeagueService, MatchService, SummonerService
+from .endpoints import AccountService, LeagueService, MatchService, SummonerService
 from .errors import RiotBadRequest, RiotError, RiotNotFound, RiotUnauthorized
 from .raw_store import atomic_write
 
 APEX_TIERS = ("challenger", "grandmaster", "master")  # best first
+DIVISIONS = ("I", "II", "III", "IV")
+RANK_GROUPS = {"top": ("challenger", "grandmaster"), "master": ("master",),
+               **{t: (t,) for t in ("diamond", "emerald", "platinum", "gold", "silver", "bronze", "iron")}}
 QUEUE_NAMES = {1090: "normal", 1100: "ranked", 1130: "hyper roll", 1160: "double up"}
 # Asking again won't help: 404, 400, or a body that isn't the requested match.
 PERMANENT_ERRORS = (RiotNotFound, RiotBadRequest, ValueError)
 MAX_ATTEMPTS = 3  # per player or match, across retry rounds and resumes
+PAGES_PER_TIER = 12  # random ladder pages (about 200 players each) a tier below Master is drawn from
 CHECKPOINT_EVERY = 25  # matches between state saves; saved matches are on disk immediately
 
 
@@ -37,14 +43,31 @@ class CollectSettings:
     players: int = 50
     matches_per_player: int = 20
     tiers: tuple[str, ...] = ("challenger", "grandmaster")
+    groups: tuple[str, ...] = ()  # when set, `players` are drawn at random from each group and `tiers` is unused
+    min_games: int = 0  # games this set before a player can be drawn
+    start_time: int | None = None  # epoch seconds; older matches are not listed
+    riot_ids: tuple[str, ...] = ()  # collected as well, first
+    fresh: bool = False  # never draw a player that an earlier run picked
 
     def __post_init__(self):
+        object.__setattr__(self, "groups", tuple(dict.fromkeys(self.groups)))
+        object.__setattr__(self, "riot_ids", tuple(self.riot_ids))
+        if set(self.groups) - set(RANK_GROUPS):
+            raise ValueError(f"groups must be some of {', '.join(RANK_GROUPS)}; got {', '.join(self.groups)}")
         tiers = tuple(self.tiers)
         if not tiers or set(tiers) - set(APEX_TIERS):
             raise ValueError(f"tiers must be some of {', '.join(APEX_TIERS)}; got {', '.join(tiers) or 'none'}")
         if self.players < 1 or self.matches_per_player < 1:
             raise ValueError("players and matches_per_player must be at least 1")
         object.__setattr__(self, "tiers", tuple(t for t in APEX_TIERS if t in tiers))
+
+    def describe(self) -> str:
+        if self.groups:
+            who = f"{self.players} random players from each of {', '.join(self.groups)}"
+        else:
+            who = f"top {self.players} {' + '.join(t.title() for t in self.tiers)} players"
+        named = f" plus {len(self.riot_ids)} named" if self.riot_ids else ""
+        return f"{who}{named}, up to {self.matches_per_player} matches each"
 
 
 class CollectionRun:
@@ -60,9 +83,7 @@ class CollectionRun:
 
     @property
     def settings(self) -> CollectSettings:
-        s = self.state["settings"]
-        return CollectSettings(players=s["players"], matches_per_player=s["matches_per_player"],
-                               tiers=tuple(s["tiers"]))
+        return CollectSettings(**self.state["settings"])
 
     @property
     def finished(self) -> bool:
@@ -77,8 +98,7 @@ class CollectionRun:
             run_id = f"{stamp}-{n}"
         run = cls(Path(runs_dir) / run_id, {
             "run_id": run_id, "platform": platform, "region": region,
-            "settings": {"players": settings.players, "matches_per_player": settings.matches_per_player,
-                         "tiers": list(settings.tiers)},
+            "settings": asdict(settings),
             "started_at": utc_now(), "updated_at": None, "finished_at": None,
             "players": None,  # picked from the ladder once, then fixed for the run
             "match_failures": {},
@@ -172,6 +192,21 @@ def select_players(entries: list[dict], limit: int) -> list[dict]:
     return players
 
 
+def draw_players(entries: list[dict], limit: int, group: str, rng: random.Random, *,
+                 min_games: int, exclude: set[str]) -> list[dict]:
+    """A random sample of active players from one rank group."""
+    pool = {e["puuid"]: e for e in entries
+            if e.get("puuid") and e["puuid"] not in exclude and not e.get("inactive")
+            and e.get("wins", 0) + e.get("losses", 0) >= min_games}
+    return [_player(pool[puuid], group) for puuid in rng.sample(sorted(pool), min(limit, len(pool)))]
+
+
+def _player(entry: dict, group: str) -> dict:
+    return {"puuid": entry["puuid"], "summoner_id": None, "tier": entry.get("tier") or "UNRANKED",
+            "division": entry.get("rank"), "league_points": entry.get("leaguePoints", 0),
+            "group": group, "match_ids": None}
+
+
 def unique_matches(players: list[dict] | None) -> dict[str, dict]:
     """Match ID -> the first (highest ranked) player who listed it, in listing order."""
     out: dict[str, dict] = {}
@@ -192,6 +227,7 @@ class _Collector:
         self.counters = run.state["counters"]
         self.failures = run.state["match_failures"]
         self.league = LeagueService(client)
+        self.accounts = AccountService(client)
         self.summoners = SummonerService(client)
         self.matches = MatchService(client)
         self._last = (client.request_count, client.retry_count, time.monotonic())
@@ -206,17 +242,78 @@ class _Collector:
         self.run.save()
 
     def pick_players(self) -> None:
+        named = [self._named(riot_id) for riot_id in self.settings.riot_ids]
+        if self.settings.groups:
+            picked = self._draw_groups(exclude={p["puuid"] for p in named})
+        else:
+            picked = self._pick_top()
+        self.run.state["players"] = named + picked
+        self.checkpoint()
+
+    def _named(self, riot_id: str) -> dict:
+        puuid = self.accounts.by_riot_id_string(riot_id)["puuid"]
+        return _player({**(self.league.ranked_entry(puuid) or {}), "puuid": puuid}, "named")
+
+    def _draw_groups(self, exclude: set[str]) -> list[dict]:
+        rng = random.Random(self.run.run_id)  # the same run always draws the same players
+        if self.settings.fresh:
+            exclude = exclude | self._picked_before()
+        drawn = []
+        for group in self.settings.groups:
+            entries = [e for tier in RANK_GROUPS[group]
+                       for e in (self._apex(tier) if tier in APEX_TIERS else self._random_pages(tier, rng))]
+            players = draw_players(entries, self.settings.players, group, rng,
+                                   min_games=self.settings.min_games, exclude=exclude)
+            self.say(f"{group.title()}: {len(players)} players drawn from {len(entries)}")
+            drawn.append(players)
+        # One from each group in turn, so a run that stops early is still balanced.
+        return [p for turn in zip_longest(*drawn) for p in turn if p]
+
+    def _picked_before(self) -> set[str]:
+        runs = (CollectionRun.load(d) for d in self.archive.runs_dir.iterdir())
+        return {p["puuid"] for run in runs for p in run.state["players"] or ()}
+
+    def _apex(self, tier: str) -> list[dict]:
+        """Everyone in one tier from Master up. Saves what Riot sent."""
+        resp = self.league.apex_response(tier)
+        self.run.save_file(f"{tier}_league.json", resp.body)
+        league = resp.json()
+        tier_name = league.get("tier", tier.upper())
+        return [dict(e, tier=tier_name) for e in league.get("entries", [])]
+
+    def _random_pages(self, tier: str, rng: random.Random) -> list[dict]:
+        """Players from random pages of a tier below Master, every page equally likely. Saves what Riot sent."""
+        pages = [(division, page) for division in DIVISIONS for page in range(1, self._last_page(tier, division) + 1)]
+        entries = []
+        for division, page in rng.sample(pages, min(PAGES_PER_TIER, len(pages))):
+            resp = self.league.division_response(tier, division, page)
+            self.run.save_file(f"{tier}_{division}_{page}_entries.json", resp.body)
+            entries += resp.json()
+        self.say(f"{tier.title()}: {min(PAGES_PER_TIER, len(pages))} random pages of {len(pages)}")
+        return entries
+
+    def _last_page(self, tier: str, division: str) -> int:
+        """The last page with players on it, found by doubling and then halving."""
+        full, empty = 0, 1
+        while self.league.division_response(tier, division, empty).json():
+            full, empty = empty, empty * 2
+        while empty - full > 1:
+            middle = (full + empty) // 2
+            if self.league.division_response(tier, division, middle).json():
+                full = middle
+            else:
+                empty = middle
+        return full
+
+    def _pick_top(self) -> list[dict]:
         entries, sizes = [], []
         for tier in self.settings.tiers:
-            resp = self.league.apex_response(tier)
-            self.run.save_file(f"{tier}_league.json", resp.body)  # the ladder as Riot sent it
-            league = resp.json()
-            tier_name = league.get("tier", tier.upper())
-            entries += [dict(e, tier=tier_name) for e in league.get("entries", [])]
-            sizes.append(f"{len(league.get('entries', []))} {tier.title()}")
-        self.run.state["players"] = select_players(entries, self.settings.players)
-        self.checkpoint()
-        self.say(f"Ladder: {', '.join(sizes)}; taking the top {len(self.run.state['players'])} active players")
+            ladder = self._apex(tier)
+            entries += ladder
+            sizes.append(f"{len(ladder)} {tier.title()}")
+        players = select_players(entries, self.settings.players)
+        self.say(f"Ladder: {', '.join(sizes)}; taking the top {len(players)} active players")
+        return players
 
     def scan_players(self) -> None:
         players = self.run.state["players"]
@@ -238,7 +335,8 @@ class _Collector:
             if not p["puuid"]:
                 p["puuid"] = self.summoners.by_id(p["summoner_id"])["puuid"]
                 self.counters["puuid_lookups"] += 1
-            p["match_ids"] = self.matches.ids_by_puuid(p["puuid"], count=self.settings.matches_per_player)
+            p["match_ids"] = self.matches.ids_by_puuid(p["puuid"], count=self.settings.matches_per_player,
+                                                       start_time=self.settings.start_time)
         except RiotUnauthorized:
             raise
         except RiotError as e:
@@ -329,7 +427,7 @@ class CollectionStats:
             ("API requests", self.api_requests, f"{self.api_retries} retried by the client" if self.api_retries else ""),
             ("Time", _duration(self.seconds), ""),
         ]
-        lines = [f"HIGH ELO COLLECTION  {self.platform} / {self.region}  run {self.run_id}", ""]
+        lines = [f"MATCH COLLECTION  {self.platform} / {self.region}  run {self.run_id}", ""]
         lines += [f"{name:<20}{value!s:>9}   {note}".rstrip() for name, value, note in rows]
         if self.by_patch:
             lines += ["", "Saved by patch:  " + ", ".join(f"{p or 'unknown'}: {n}" for p, n in self.by_patch.most_common()),

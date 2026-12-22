@@ -146,6 +146,11 @@ class RiotClient:
             raise ValueError(f"Unknown apex tier {tier!r}; expected one of {', '.join(fns)}")
         return self._call(f"tft-league-v1.{tier}", fns[tier], self._platform)
 
+    def league_division(self, tier: str, division: str, page: int = 1) -> RiotResponse:
+        """One untouched page (about 200 players) of a tier below Master, e.g. ("GOLD", "II")."""
+        return self._call("tft-league-v1.entries", self._tft.league.entries,
+                          self._platform, tier.upper(), division, page=page)
+
     def challenger_league(self) -> dict:
         return self.apex_league("challenger").json()
 

@@ -4,11 +4,12 @@ import json
 import re
 import tempfile
 import unittest
+from dataclasses import replace
 
 from scripts import collect_high_elo
 from services.riot import MatchArchive, RiotClient, RiotConfig, RiotExpiredKey
 from services.riot.archive import patch_from_version
-from services.riot.collector import (MAX_ATTEMPTS, CollectionRun, CollectSettings, collect,
+from services.riot.collector import (MAX_ATTEMPTS, PAGES_PER_TIER, CollectionRun, CollectSettings, collect,
                                      collection_stats, open_run, select_players)
 
 from .fakes import TEST_KEY, FakeRiot, fixture_bytes
@@ -295,6 +296,103 @@ class ResumeTests(CollectorTestCase):
         fresh, resumed = open_run(archive, SETTINGS, "na1", "americas", new=True)
         self.assertFalse(resumed)
         self.assertNotEqual(fresh.run_id, run.run_id)
+
+
+class RankSampleTests(CollectorTestCase):
+    SETTINGS = CollectSettings(players=2, matches_per_player=10, groups=("gold", "top"), min_games=50,
+                               start_time=1796112000, riot_ids=("Some One#NA1",))
+
+    def riot(self):
+        riot = HighEloRiot()
+        riot.add("/riot/account/v1/accounts/by-riot-id/Some One/NA1", {"puuid": "p-me"})
+        riot.add("/tft/league/v1/by-puuid/p-me", [
+            entry("p-me", 40, tier="SILVER", rank="II", queueType="RANKED_TFT")])
+        self.gold = {d: [entry(f"p-gold-{d}", 10, tier="GOLD", rank=d),
+                         entry(f"p-new-{d}", 10, tier="GOLD", rank=d, wins=1, losses=2)]
+                     for d in ("I", "II", "III", "IV")}
+        self.gold["I"].append(entry("p-me", 10, tier="GOLD", rank="I"))
+        for d, entries in self.gold.items():
+            self.add_ladder(riot, "GOLD", d, [entries])
+            riot.add(f"/tft/match/v1/matches/by-puuid/p-gold-{d}/ids", ["NA1_101"])
+        riot.add("/tft/match/v1/matches/by-puuid/p-me/ids", ["NA1_104"])
+        return riot
+
+    @staticmethod
+    def add_ladder(riot, tier, division, pages):
+        path = f"/tft/league/v1/entries/{tier}/{division}"
+        riot.add(path, [])
+        for n, entries in enumerate(pages, 1):
+            riot.add(f"{path}?page={n}", entries)
+
+    def drawn_from(self, pages):
+        """The players drawn when Gold I has this many pages of one player each."""
+        riot = HighEloRiot()
+        for d in ("I", "II", "III", "IV"):
+            self.add_ladder(riot, "GOLD", d, [[entry(f"p-{n}", 10)] for n in range(1, pages + 1)] if d == "I" else [])
+        for n in range(1, pages + 1):
+            riot.add(f"/tft/match/v1/matches/by-puuid/p-{n}/ids", [])
+        with riot:
+            run, _ = self.env.collect(CollectSettings(players=100, groups=("gold",)))
+        return {p["puuid"] for p in run.state["players"]}
+
+    def test_every_page_of_a_rank_can_be_drawn(self):
+        self.assertEqual(self.drawn_from(5), {"p-1", "p-2", "p-3", "p-4", "p-5"})
+
+    def test_a_long_ladder_is_sampled_by_page(self):
+        self.assertEqual(len(self.drawn_from(40)), PAGES_PER_TIER)
+
+    def test_draws_each_group_and_adds_the_named_player(self):
+        with self.riot() as riot:
+            run, stats = self.env.collect(self.SETTINGS)
+        players = run.state["players"]
+        self.assertEqual([p["group"] for p in players], ["named", "gold", "top", "gold", "top"])
+        self.assertEqual((players[0]["puuid"], players[0]["tier"]), ("p-me", "SILVER"))
+        gold = [p["puuid"] for p in players if p["group"] == "gold"]
+        self.assertEqual(len(set(gold)), 2)
+        self.assertTrue(all(p.startswith("p-gold-") for p in gold), gold)
+        self.assertNotIn("p-g3", [p["puuid"] for p in players])
+        self.assertEqual({c["query"]["startTime"][0] for c in riot.calls if c["path"].endswith("/ids")},
+                         {"1796112000"})
+        self.assertEqual(self.env.archive.meta("NA1_104")["source_player"]["puuid"], "p-me")
+        self.assertEqual(json.loads((run.dir / "gold_I_1_entries.json").read_bytes()), self.gold["I"])
+        self.assertTrue(stats.finished)
+
+    def test_a_stopped_sample_resumes_with_the_same_players(self):
+        riot = self.riot()
+        riot.routes["/tft/match/v1/matches/NA1_104"] = [(403, {}, b"")]
+        with riot, self.assertRaises(RiotExpiredKey):
+            self.env.collect(self.SETTINGS)
+        run, resumed = open_run(self.env.archive, self.SETTINGS, "na1", "americas")
+        self.assertTrue(resumed)
+        before = [p["puuid"] for p in run.state["players"]]
+        with self.riot() as riot:
+            run, stats = self.env.collect(self.SETTINGS)
+        self.assertEqual([p["puuid"] for p in run.state["players"]], before)
+        self.assertEqual(riot.paths("/tft/league/"), [])
+        self.assertTrue(stats.finished)
+
+    def test_runs_saved_before_rank_groups_still_load(self):
+        run, _ = open_run(self.env.archive, SETTINGS, "na1", "americas")
+        run.state["settings"] = {"players": 5, "matches_per_player": 10, "tiers": ["challenger", "grandmaster"]}
+        run.save()
+        again, resumed = open_run(self.env.archive, SETTINGS, "na1", "americas")
+        self.assertEqual((again.run_id, resumed), (run.run_id, True))
+
+    def test_a_fresh_sample_never_repeats_an_earlier_player(self):
+        with self.riot():
+            first, _ = self.env.collect(self.SETTINGS)
+            again, _ = self.env.collect(replace(self.SETTINGS, fresh=True, riot_ids=()))
+        gold = [{p["puuid"] for p in run.state["players"] if p["group"] == "gold"} for run in (first, again)]
+        self.assertEqual((len(gold[0]), len(gold[1])), (2, 2))
+        self.assertFalse(gold[0] & gold[1])
+        self.assertNotIn("p-me", [p["puuid"] for p in again.state["players"]])
+
+    def test_a_group_named_twice_is_drawn_once(self):
+        self.assertEqual(CollectSettings(groups=("gold", "gold")).groups, ("gold",))
+
+    def test_unknown_group_is_refused(self):
+        with self.assertRaises(ValueError):
+            CollectSettings(groups=("wood",))
 
 
 class SelectionAndParsingTests(unittest.TestCase):
