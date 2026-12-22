@@ -5,9 +5,13 @@ boards of ranked games, by rank, and keeps only the differences that survive a s
 test on new players from three servers. It then asks how much of this can be said about
 one person.
 
-**Status: the claims and rules below were fixed on 22 December 2026, while the new games
-were still downloading and before any of them were read. The results section is empty
-until the single test run.**
+**The answer: boards in Gold and Platinum games end with fewer active traits, two-star
+4-costs, finished items and levels than boards in Master, Grandmaster and Challenger
+games. They have more items on one-star units, more three-star units, more unspent gold
+and more unbuilt components. Diamond boards already look almost like Challenger boards.**
+
+The claims and rules were fixed before any of the test games were read, and the test was
+run once.
 
 ## The data
 
@@ -19,11 +23,12 @@ Diamond, Master, and "top", which is Grandmaster with Challenger.
 | Sample | Server | Players | Used for |
 | --- | --- | --- | --- |
 | First | North America | 300 | choosing the claims, training the model |
-| Second | North America | 150 new | testing |
-| Second | Europe West | 150 new | testing |
-| Second | Korea | 150 new | testing |
+| Second | North America, Europe West, Korea | 150 new on each | testing part 1 |
+| Third | North America, Europe West, Korea | 72 new on each | testing part 2 |
 
-No sampled player and no game is in both samples. Some North American players in the
+The third sample has up to 45 recent games each, from players with at least 45 this set.
+
+No sampled player and no game is in two samples. Some North American players in the
 second sample had been somebody's opponent in the first.
 
 The first sample took players below Master from the first page of each division's list.
@@ -78,29 +83,65 @@ claim holds when the low end of its 99% range is above 66.7%.
 
 Reported as well, without a pass rule: the same gaps on the sampled players' own boards.
 
+### Result
+
+Run once, on 447 new players and 7,853 new games. (Three of the 450 had no ranked game
+that counted.) Eight of the nine habits hold, and so does the Diamond claim.
+
+| Habit, on the final board | Gold and Platinum | Master and up | Gap, 99% range | Verdict |
+| --- | --- | --- | --- | --- |
+| Active traits | 4.65 | 5.52 | 0.77 to 0.97 | holds |
+| Finished items | 11.37 | 11.92 | 0.44 to 0.65 | holds |
+| Two-star 4-costs | 1.65 | 2.19 | 0.49 to 0.61 | holds |
+| Two-star 5-costs | 0.52 | 0.58 | 0.03 to 0.09 | holds overall only |
+| Level | 8.29 | 8.45 | 0.13 to 0.19 | holds |
+| Items on one-star units | 2.25 | 1.71 | -0.62 to -0.46 | holds |
+| Three-star units | 1.20 | 0.97 | -0.27 to -0.19 | holds |
+| Ended with 50+ gold | 7.6% | 2.7% | -5.7 to -4.0 points | holds |
+| Ended with an unbuilt component | 41.3% | 34.3% | -8.5 to -5.5 points | holds |
+
+- None of the 9,999 shuffles came close to any of these gaps.
+- Two-star 5-costs miss the second rule: in Korea the gap is 0.02 and could be zero.
+- Diamond has come 87% of the way from Gold to the top (99% range 79 to 96).
+- On the sampled players' own boards every gap points the same way.
+
 ## Part 2: what sets one player apart
 
 A player's average is treated as the average of their rank, plus their own lasting
 habit, plus a recent streak, plus the luck of each game. With few games the estimate
-stays close to the rank and the confidence stays low. The sizes of those four parts were
-learned from the first sample and saved to a file. Here only the player's own boards
+stays close to the rank and the confidence stays low. Here only the player's own boards
 count, after taking out the server, the day and how long the player survived.
 
-The tool speaks only after 10 games, and only when it puts the chance at 95% or more.
+### First test: not good enough
 
-### The test
+The rule was: speak from 10 games, at 95% confidence. To pass, the low end of the 95%
+range for "sure calls right" had to be above 75%. It was right 80% of the time (73 to 86)
+on 164 calls, so **it failed**. A perfect model would have scored 84%, because the games
+used for checking are noisy too. Calls with 99% confidence were right 96% of the time,
+but there were only 27.
 
-- Each habit is called from a player's first 10 games: higher or lower than usual for
-  their server and rank. It is then checked against at least 5 other games. The same is
-  done from their last 10 games.
-- Half of the other players of that rank say what is usual for the call, and the other
+### Second test: stricter, on new players
+
+**Fixed on 22 December 2026, while the third sample was still downloading and before any
+of it was read.** The four parts of the model were learned again from all 747 players of
+the first two samples.
+
+- The tool speaks only after 20 games, and only when it puts the chance at 98% or more.
+- What is usual for a server and rank comes from those 747 players, exactly as in the
+  tool people use.
+- Each habit is called from a new player's first 20 games and checked against their other
+  games, at least 15. The same is done from their last 20 games.
+- Half of the known players of that rank say what is usual for the call, and the other
   half for the check. One shared group would make both lean the same way.
-- **To hold:** the low end of the 95% range for "sure calls right" is above 75%, and the
-  range does not fall short of what the model expects. The games used for checking are
-  noisy too, so even a perfect call is not always matched.
+- **To pass:** the low end of the 95% range for "sure calls right" is above 80%, and the
+  range does not fall short of what the model expects.
 - Also reported: how many players get a sure call at all, the score of always giving the
   commoner answer, and the same test with each rank's games dealt out at random, so that
   no real person is behind them.
+
+### Result of the second test
+
+Not run yet.
 
 ## Part 3: what wins a fight
 
@@ -108,9 +149,19 @@ The last two players in a game fight each other, and in 99% of games they go out
 same round. Neither had longer to build, so "whose board wins?" is an even contest and
 shows which differences go with winning. This part describes. It has no pass rule.
 
-## Results
+| The player with more | wins the final fight | 95% range | Fights |
+| --- | --- | --- | --- |
+| Level | 63% | 62 to 64 | 4,735 |
+| Two-star 5-costs | 61% | 59 to 62 | 5,716 |
+| Three-star units | 56% | 54 to 57 | 5,148 |
+| Finished items | 56% | 54 to 57 | 6,727 |
+| Active traits | 52% | 50 to 53 | 6,527 |
+| Two-star 4-costs | 48% | 47 to 49 | 6,208 |
 
-Not run yet.
+So some of what separates the ranks hardly matters in the last fight. Three-star units go
+the other way: high-ranked games have fewer of them, but they win. A model that sees the
+whole board, learned from the first sample, picks the winner of 73% of 7,794 new fights
+(72 to 74).
 
 ## What this cannot say
 
@@ -147,5 +198,9 @@ python scripts/build_database.py
 python scripts/leak_finder.py train
 python scripts/collect_ranks.py --fresh     # second sample; see the README for other servers
 python scripts/build_database.py
-python scripts/leak_finder.py confirm       # runs once
+python scripts/leak_finder.py confirm       # part 1, runs once
+python scripts/leak_finder.py pack
+python scripts/collect_ranks.py --fresh --players 12 --matches-per-player 45 --min-games 45   # third sample
+python scripts/build_database.py
+python scripts/leak_finder.py check-tool    # part 2, runs once
 ```

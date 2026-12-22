@@ -1,0 +1,16 @@
+{
+  "locked_at": "2026-12-22T12:16:51Z",
+  "sha256": {
+    "docs/LEAK_FINDER.md": "c39961cb9dc2fcfcb7dcd88ac818169392787597ea7cb67d1fb49953d2aad642",
+    "scripts/leak_finder.py": "77863117880d553a8a52c2f33b97bb2be0fed6109f0d41232f98023e58e28c9f",
+    "services/analytics/__init__.py": "7ab94d81cab67e18160a70c18a69645d1a179b9a2da2a885d17a855be7b8de0e",
+    "services/analytics/boards.py": "dafa9970f222858a82ef1a8d867e167f9f2e4ae0b1c4cabe60ce004bb790aeac",
+    "services/analytics/features.py": "856402a6b4c7d0659271eaaa4bb62f3ab80d1f88a1d0d2c44bc187cf775c2900",
+    "services/analytics/gaps.py": "5376b8aec87a089413df224d1c9dadec2c5e1758ca1d63ff02752655afc640b1",
+    "services/analytics/habits.py": "d15c53aa06b9d910d5793524dbeb1ca6ff7560c6fec4bbe460e0f0888a2063cf",
+    "services/analytics/leaks.py": "df7eb59641aa63b5ce1fe3a4ff46205b4162a53e61f33d5ad30304d3321fa77b",
+    "services/analytics/strength.py": "a447763e237369f4ff3a5c9814c62ea502b8312b446ea1f9247fc4d1264bc47c",
+    "services/coach/report.py": "3464b2a82503350b9596aa01cc48af179ec7583fdbfb8eb4cd2645972edea36f",
+    "storage/processed/coach.pkl": "b14d93a0b8a68e3a738449e644b34022fdeba0633a9140bc2328deb5307bafaf"
+  }
+}

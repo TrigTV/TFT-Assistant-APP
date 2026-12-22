@@ -8,14 +8,15 @@ back to the rank and lower the confidence.
 from __future__ import annotations
 
 from dataclasses import dataclass
+from typing import Callable
 
 import numpy as np
 import pandas as pd
 from scipy.stats import norm
 
-SURE = 0.95       # below this the tool says nothing
-MIN_GAMES = 10    # with fewer, the confidence itself was too high in testing
-MIN_OTHERS = 5    # games needed to check a call against
+SURE = 0.98       # below this the tool says nothing; 0.95 after 10 games was not reliable enough when tested
+MIN_GAMES = 20
+MIN_OTHERS = 15   # games needed to check a call against
 TINY = 1e-6       # a habit that never varies means "no idea", not a division by zero
 
 
@@ -55,22 +56,24 @@ def fit_leaks(values: pd.DataFrame, puuid: pd.Series, ranks: pd.Series) -> Habit
     return HabitModel(average, lasting, streak, within.clip(lower=TINY))
 
 
-def score_calls(model: HabitModel, values: pd.DataFrame, puuid: pd.Series, ranks: pd.Series, games: int) -> pd.DataFrame:
+def score_calls(model: HabitModel, values: pd.DataFrame, puuid: pd.Series, peers: Callable[[str], pd.DataFrame],
+                games: int = MIN_GAMES) -> pd.DataFrame:
     """Call every habit from a player's first `games` and check it against the later ones, then the other way round.
 
-    Half of the player's peers say what is usual for the call and the other half for the check:
-    one shared group would push both the same way and make the calls look better than they are.
-    `expected` is how often a correct model would match: the games it is checked against are noisy too.
+    `peers` gives the averages of the other players of someone's server and rank. Half of them say what is
+    usual for the call and the other half for the check: one shared group would push both the same way and
+    make the calls look better than they are. `expected` is how often a correct model would match: the games
+    it is checked against are noisy too.
     """
-    out, averages = [], values.groupby(puuid).mean().sort_index()  # IDs are random, so every second one is a random half
+    out = []
     for player, own in values.groupby(puuid):
         others = len(own) - games
         if others < MIN_OTHERS:
             continue
-        peers = averages[(ranks[averages.index] == ranks[player]) & (averages.index != player)]
-        judges = peers[1::2]
+        usual = peers(player).sort_index()  # IDs are random, so every second one is a random half
+        callers, judges = usual[::2], usual[1::2]
         for used, checked in ((own.iloc[:games], own.iloc[games:]), (own.iloc[-games:], own.iloc[:-games])):
-            call = model.compare(used, peers[::2])
+            call = model.compare(used, callers)
             noise = np.sqrt(call["error"] ** 2 + model.streak + model.game / others + judges.var() / len(judges))
             out.append(pd.DataFrame({
                 "puuid": player, "habit": call.index, "sure": norm.cdf((call["gap"] / call["error"]).abs()),

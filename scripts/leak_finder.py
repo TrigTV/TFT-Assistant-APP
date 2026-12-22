@@ -1,12 +1,12 @@
-"""Learn how people play from the first collections, then test the claims on new players (docs/LEAK_FINDER.md).
+"""What separates the ranks, and what sets one player apart from their own (docs/LEAK_FINDER.md).
 
-    python scripts/leak_finder.py train      # learn from TRAINED_ON and freeze the model
-    python scripts/leak_finder.py confirm    # test the claims and the frozen model on the later collections, once
+    python scripts/leak_finder.py train        # learn which board wins a fight from the first players
+    python scripts/leak_finder.py confirm      # part 1: test the claims on new players, once
+    python scripts/leak_finder.py pack         # part 2: learn how habits vary; saves what the name tool needs
+    python scripts/leak_finder.py check-tool   # part 2: test the packed tool on players after that, once
 
-The model is saved to storage/processed/leak_finder.pkl. `confirm` never changes it, saves its numbers
-to storage/processed/leak_finder_check.json, and refuses to run again or on incomplete collections.
-
-    python scripts/leak_finder.py pack       # after the test: what the name tool compares people with
+Models go to storage/processed/leak_finder.pkl and coach.pkl, results to leak_finder_check.json and
+coach_check.json. Both tests refuse to run again or on incomplete collections.
 """
 
 from __future__ import annotations
@@ -38,12 +38,13 @@ DATABASE = ROOT / "storage/processed/tft.duckdb"
 MODEL = ROOT / "storage/processed/leak_finder.pkl"
 CHECK = ROOT / "storage/processed/leak_finder_check.json"
 PACK = ROOT / "storage/processed/coach.pkl"
+PACK_CHECK = ROOT / "storage/processed/coach_check.json"
 TRAINED_ON = ("20261222T082852Z", "20261222T095151Z")
-TEST_ON = {"NA1": 150, "EUW1": 150, "KR": 150}  # new players needed on each server
+TEST_ON = {"NA1": 150, "EUW1": 150, "KR": 150}  # new players needed on each server for part 1
+TOOL_TEST_ON = {"NA1": 72, "EUW1": 72, "KR": 72}  # and for part 2
 DRAWS = 2000  # redraws behind each 95% range
-FOLDS = 5
 SWAPS = 20
-PASS = 75       # the low end of the range for sure calls must be above this %
+PASS = 80       # the low end of the range for sure calls must be above this %
 TFT_SET = 19
 
 
@@ -118,12 +119,12 @@ def call_report(calls: pd.DataFrame) -> dict:
     return out
 
 
-def swap_report(model, values: pd.DataFrame, puuid: pd.Series, peers: pd.Series) -> dict:
+def swap_report(tool: Reference, fair: pd.DataFrame, new: Sample) -> dict:
     """The same calls after dealing each rank's games out at random, so that no real person is behind them."""
-    rng, rank, found = np.random.default_rng(0), puuid.map(peers), []
+    rng, rank, found = np.random.default_rng(0), new.puuid.map(new.peers), []
     for _ in range(SWAPS):
-        dealt = puuid.groupby(rank).transform(lambda p: rng.permutation(p.to_numpy()))
-        calls = score_calls(model, values, dealt, peers, MIN_GAMES)
+        dealt = new.puuid.groupby(rank).transform(lambda p: rng.permutation(p.to_numpy()))
+        calls = score_calls(tool.model, fair, dealt, lambda p: tool.players(new.server[p], (new.rank[p],), without=p))
         found.append(calls[calls["sure"] >= SURE])
     out = {"calls": len(pd.concat(found)) / SWAPS, "right": 100 * pd.concat(found)["right"].mean()}
     print(f"  games dealt out at random: {out['calls']:.0f} sure calls, right {out['right']:.0f}%")
@@ -145,34 +146,25 @@ def fight_report(model, boards, rows, habits: pd.DataFrame) -> dict:
 
 
 def train(boards) -> int:
-    habits = habit_table(boards)
-    seen = Sample(boards, habits, [CollectionRun.load(RUNS / r) for r in TRAINED_ON])
-    print(f"Training on {len(seen.rank)} players, {len(seen.matches)} matches")
-    model = {"trained_on": TRAINED_ON, "strength": fit_strength(boards, seen.rows),
-             "habits": fit_leaks(seen.fair, seen.puuid, seen.peers)}
-    MODEL.write_bytes(pickle.dumps(model))
-    print(f"Frozen: {MODEL.name}, sha256 {hashlib.sha256(MODEL.read_bytes()).hexdigest()}")
-
-    print("Estimate from the training players, each scored by a model that never saw them:")
-    calls = []
-    for held_out in np.array_split(np.random.default_rng(1).permutation(np.sort(seen.rank.index)), FOLDS):
-        kept = ~seen.puuid.isin(held_out)
-        fold = fit_leaks(seen.fair[kept], seen.puuid[kept], seen.peers)
-        fold_calls = score_calls(fold, seen.fair, seen.puuid, seen.peers, MIN_GAMES)
-        calls.append(fold_calls[fold_calls["puuid"].isin(held_out)])
-    call_report(pd.concat(calls, ignore_index=True))
+    seen = Sample(boards, habit_table(boards), [CollectionRun.load(RUNS / r) for r in TRAINED_ON])
+    MODEL.write_bytes(pickle.dumps({"trained_on": TRAINED_ON, "strength": fit_strength(boards, seen.rows)}))
+    print(f"Learned from {len(seen.matches)} matches: {MODEL.name}, sha256 {sha256(MODEL)}")
     return 0
 
 
-def test_runs(con) -> list[CollectionRun]:
+def sha256(path: Path) -> str:
+    return hashlib.sha256(path.read_bytes()).hexdigest()
+
+
+def test_runs(con, after: str, needed: dict[str, int], result: Path) -> list[CollectionRun]:
     """The collections to test on. Stops unless they are complete and have not been tested before."""
-    if CHECK.exists():
-        raise SystemExit(f"The test has been run; its result is in {CHECK}. A second look would not be a test.")
+    if result.exists():
+        raise SystemExit(f"The test has been run; its result is in {result}. A second look would not be a test.")
     runs = [r for r in map(CollectionRun.load, sorted(RUNS.iterdir()))
-            if r.settings.groups and r.settings.players > 1 and r.run_id > max(TRAINED_ON)]
+            if r.settings.groups and r.settings.players > 1 and r.run_id > after]
     drawn = pd.Series({r.state["platform"].upper(): len(r.state["players"] or ()) for r in runs if r.finished})
-    if len(runs) != len(TEST_ON) or drawn.to_dict() != TEST_ON:
-        raise SystemExit(f"The test needs finished collections of {TEST_ON}; found {drawn.to_dict()}.")
+    if len(runs) != len(needed) or drawn.to_dict() != needed:
+        raise SystemExit(f"The test needs finished collections of {needed}; found {drawn.to_dict()}.")
     built = {m for m, in con.execute("SELECT match_id FROM ingestion_log").fetchall()}
     missing = [m for r in runs for m in unique_matches(r.state["players"])
                if m not in built and m not in r.state["match_failures"]]
@@ -181,13 +173,18 @@ def test_runs(con) -> list[CollectionRun]:
     return runs
 
 
+def new_sample(boards, habits: pd.DataFrame, known: Sample, runs: list[CollectionRun]) -> Sample:
+    new = Sample(boards, habits, runs, without=known)
+    if set(new.rank.index) & set(known.rank.index):
+        raise SystemExit("A test player was sampled before.")
+    print(f"{len(new.rank)} new players, {len(new.matches)} new matches: {new.server.value_counts().to_dict()}")
+    return new
+
+
 def confirm(boards, runs: list[CollectionRun]) -> int:
     model, habits = pickle.loads(MODEL.read_bytes()), habit_table(boards)
     seen = Sample(boards, habits, [CollectionRun.load(RUNS / r) for r in model["trained_on"]])
-    new = Sample(boards, habits, runs, without=seen)
-    if set(new.rank.index) & set(seen.rank.index):
-        raise SystemExit("A test player was also a training player.")
-    print(f"{len(new.rank)} new players, {len(new.matches)} new matches: {new.server.value_counts().to_dict()}")
+    new = new_sample(boards, habits, seen, runs)
 
     lobbies, fair = (values.groupby(new.owner).mean() for values in (new.boards, new.fair_boards))
     averages, high, group = new.ends(lobbies)
@@ -199,41 +196,56 @@ def confirm(boards, runs: list[CollectionRun]) -> int:
     diamond = covered_by_diamond(lobbies, rank, group)
     print(f"Diamond has come {diamond['covered']:.0f}% [{diamond['low']:.0f}-{diamond['high']:.0f}] of the way from "
           f"Gold to the top; {'holds' if diamond['holds'] else 'not shown'}")
-    calls = score_calls(model["habits"], new.fair, new.puuid, new.peers, MIN_GAMES)
-    result = {"trained_on": model["trained_on"], "tested_on": [r.run_id for r in runs],
-              "model_sha256": hashlib.sha256(MODEL.read_bytes()).hexdigest(), "players": len(new.rank),
-              "matches": len(new.matches), "claims": claims.reset_index(names="habit").to_dict("records"),
+    result = {"trained_on": model["trained_on"], "tested_on": [r.run_id for r in runs], "model_sha256": sha256(MODEL),
+              "players": len(new.rank), "matches": len(new.matches),
+              "claims": claims.reset_index(names="habit").to_dict("records"),
               "by_rank": lobbies.groupby([group, rank]).mean().groupby(level=1).mean().T.to_dict(), "diamond": diamond,
-              "calls": call_report(calls),
-              "calls_by_server": {s: call_report(calls[calls["puuid"].map(new.server) == s]) for s in TEST_ON},
-              "swapped": swap_report(model["habits"], new.fair, new.puuid, new.peers),
               "fights": fight_report(model["strength"], boards, new.rows, habits)}
     CHECK.write_text(json.dumps(result, indent=2, default=float), encoding="utf-8")
     return 0
 
 
 def pack(boards) -> int:
-    check, model = json.loads(CHECK.read_text(encoding="utf-8")), pickle.loads(MODEL.read_bytes())
-    runs = [CollectionRun.load(RUNS / r) for r in (*check["trained_on"], *check["tested_on"])]
-    everyone = Sample(boards, habit_table(boards), runs)
+    check = json.loads(CHECK.read_text(encoding="utf-8"))
+    runs = (*check["trained_on"], *check["tested_on"])
+    known = Sample(boards, habit_table(boards), [CollectionRun.load(RUNS / r) for r in runs])
     proven = tuple(c["habit"] for c in check["claims"] if c["verdict"] == "holds")
-    PACK.write_bytes(pickle.dumps(Reference(
-        model["habits"], everyone.setting, everyone.fair.groupby(everyone.puuid).mean(), everyone.rank,
-        everyone.server, proven)))
-    print(f"{PACK.name}: {len(everyone.rank)} players, {len(proven)} differences that held")
+    averages = known.fair.groupby(known.puuid).mean().loc[known.rank.index]
+    PACK.write_bytes(pickle.dumps(Reference(fit_leaks(known.fair, known.puuid, known.peers), known.setting, averages,
+                                            known.rank, known.server, proven, runs)))
+    print(f"{len(known.rank)} players, {len(proven)} differences that held: {PACK.name}, sha256 {sha256(PACK)}")
+    return 0
+
+
+def check_tool(boards, runs: list[CollectionRun]) -> int:
+    tool, habits = pickle.loads(PACK.read_bytes()), habit_table(boards)
+    known = Sample(boards, habits, [CollectionRun.load(RUNS / r) for r in tool.collections])
+    new = new_sample(boards, habits, known, runs)
+    fair = tool.setting.remove(habits, boards.players, new.mine, boards.players["last_round"])
+    calls = score_calls(tool.model, fair, new.puuid, lambda p: tool.players(new.server[p], (new.rank[p],), without=p))
+    result = {"tested_on": [r.run_id for r in runs], "tool_sha256": sha256(PACK), "players": len(new.rank),
+              "matches": len(new.matches), "calls": call_report(calls),
+              "calls_by_server": {s: call_report(calls[calls["puuid"].map(new.server) == s]) for s in TOOL_TEST_ON},
+              "swapped": swap_report(tool, fair, new)}
+    PACK_CHECK.write_text(json.dumps(result, indent=2, default=float), encoding="utf-8")
     return 0
 
 
 def main(argv=None) -> int:
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    p.add_argument("command", choices=("train", "confirm", "pack"))
-    args = p.parse_args(argv)
+    p.add_argument("command", choices=("train", "confirm", "pack", "check-tool"))
+    command = p.parse_args(argv).command
     with duckdb.connect(str(DATABASE), read_only=True) as con:
-        runs = test_runs(con) if args.command == "confirm" else None
+        if command == "confirm":
+            runs = test_runs(con, max(TRAINED_ON), TEST_ON, CHECK)
+        elif command == "check-tool":
+            runs = test_runs(con, max(pickle.loads(PACK.read_bytes()).collections), TOOL_TEST_ON, PACK_CHECK)
         boards = load_boards(con, TFT_SET)
-    if args.command == "confirm":
+    if command == "confirm":
         return confirm(boards, runs)
-    return train(boards) if args.command == "train" else pack(boards)
+    if command == "check-tool":
+        return check_tool(boards, runs)
+    return train(boards) if command == "train" else pack(boards)
 
 
 if __name__ == "__main__":
