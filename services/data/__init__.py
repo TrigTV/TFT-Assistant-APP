@@ -1,4 +1,4 @@
-"""Compartment 3: the raw Riot archive normalized into a DuckDB database.
+"""The raw Riot archive normalized into a DuckDB database.
 
     raw JSON -> parser -> validator -> normalizer -> database (DuckDB) -> Parquet
 

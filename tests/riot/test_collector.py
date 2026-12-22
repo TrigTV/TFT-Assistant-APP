@@ -172,7 +172,7 @@ class FullRunTests(CollectorTestCase):
         self.assertEqual(sorted(p.name for p in archive.raw.root.iterdir()), [f"{m}.json" for m in MATCH_IDS])
 
     def test_matches_already_in_archive_are_not_requested(self):
-        self.env.archive.raw.save_bytes("NA1_101", match_bytes("NA1_101"))  # e.g. saved in Milestone 1
+        self.env.archive.raw.save_bytes("NA1_101", match_bytes("NA1_101"))  # e.g. saved by the smoke test
         with HighEloRiot() as riot:
             _, stats = self.env.collect()
         self.assertNotIn("NA1_101", riot.match_downloads())

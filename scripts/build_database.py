@@ -1,4 +1,4 @@
-"""Build or update the TFT database from the raw match archive (Milestone 3).
+"""Build or update the TFT database from the raw match archive.
 
     python scripts/build_database.py --limit 20     # small first run
     python scripts/build_database.py                # everything not processed yet

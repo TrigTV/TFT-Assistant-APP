@@ -217,13 +217,12 @@ __marimo__/
 # Streamlit
 .streamlit/secrets.toml
 
-# TFT AI Coach
+# Match data and keys
 .env
 .env.*
 !.env.example
 storage/raw/*
 storage/processed/*
-storage/models/*
 !storage/**/.gitkeep
 
 # Riot API key file (see RIOT_API_KEY_FILE in .env)

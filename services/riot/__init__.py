@@ -4,7 +4,7 @@
     client = RiotClient.from_env()          # reads RIOT_API_KEY etc. from .env
     puuid = AccountService(client).by_riot_id("Aman", "NA1")["puuid"]
 
-High Elo collection (Milestone 2) lives in services.riot.collector.
+High Elo collection lives in services.riot.collector.
 """
 
 from .archive import MatchArchive
