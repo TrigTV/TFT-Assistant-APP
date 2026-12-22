@@ -1,4 +1,4 @@
-# What do Gold players do that Challengers don't?
+# How do final boards differ between ranks?
 
 Teamfight Tactics advice is mostly opinion. This study counts what is on the final
 boards of ranked games, by rank, and keeps only the differences that survive a strict
@@ -8,7 +8,10 @@ one person.
 **The answer: boards in Gold and Platinum games end with fewer active traits, two-star
 4-costs, finished items and levels than boards in Master, Grandmaster and Challenger
 games. They have more items on one-star units, more three-star units, more unspent gold
-and more unbuilt components. Diamond boards already look almost like Challenger boards.**
+and more unbuilt components. Most of the change in these averages happens below Diamond.**
+
+These are averages. They don't measure skill, and they don't show that Diamond players play
+like Challenger players.
 
 About one player, the study can say something after 20 games for a third of people, and it
 is right about 90% of the time when it does.
@@ -93,11 +96,11 @@ that counted.) Eight of the nine habits hold, and so does the Diamond claim.
 
 | Habit, on the final board | Gold and Platinum | Master and up | Gap, 99% range | Verdict |
 | --- | --- | --- | --- | --- |
-| Active traits | 4.65 | 5.52 | 0.77 to 0.97 | holds |
-| Finished items | 11.37 | 11.92 | 0.44 to 0.65 | holds |
+| Active traits | 4.64 | 5.52 | 0.77 to 0.97 | holds |
+| Finished items | 11.37 | 11.92 | 0.45 to 0.65 | holds |
 | Two-star 4-costs | 1.65 | 2.19 | 0.49 to 0.61 | holds |
 | Two-star 5-costs | 0.52 | 0.58 | 0.03 to 0.09 | holds overall only |
-| Level | 8.29 | 8.45 | 0.13 to 0.19 | holds |
+| Level | 8.28 | 8.45 | 0.13 to 0.19 | holds |
 | Items on one-star units | 2.25 | 1.71 | -0.62 to -0.46 | holds |
 | Three-star units | 1.20 | 0.97 | -0.27 to -0.19 | holds |
 | Ended with 50+ gold | 7.6% | 2.7% | -5.7 to -4.0 points | holds |
@@ -105,7 +108,9 @@ that counted.) Eight of the nine habits hold, and so does the Diamond claim.
 
 - None of the 9,999 shuffles came close to any of these gaps.
 - Two-star 5-costs miss the second rule: in Korea the gap is 0.02 and could be zero.
-- Diamond has come 87% of the way from Gold to the top (99% range 79 to 96).
+- Averaged over the nine habits, Diamond games have covered 87% of the distance from Gold
+  games to top games (99% range 79 to 96). These averages move little from Diamond up, so
+  they say little about what separates those ranks.
 - On the sampled players' own boards every gap points the same way.
 
 ## Part 2: what sets one player apart
@@ -184,6 +189,10 @@ whole board, learned from the first sample, picks the winner of 73% of 7,794 new
 
 ## What this cannot say
 
+- **It is not a measure of skill.** Nine averages from the final board leave out scouting,
+  positioning, and when a player levels or rolls.
+- **Ranks are mixed inside a game.** Games are grouped by the rank of the sampled player.
+  The other seven players can be a different rank.
 - **These are differences between ranks, not proof of cause.** Copying one habit may not
   raise a rank.
 - **Rank also means practice.** Top players had played a median of 186 ranked games this
@@ -223,8 +232,10 @@ git show 04bd4f5:services/analytics/gaps.py | sha256sum     # part 1; part 2 is 
   locked. A time-stamped copy of each plan was saved before its test. Those copies are
   private for now.
 - The trained models are not in this repository, because they hold player IDs.
-- This page has changed since the second lock only to add its result, this section and the
-  link to the collecting guide.
+- Since the second lock this page has gained its result, this section and the link to the
+  collecting guide. The title and summary are worded more strictly, two limits were added,
+  and three figures in the part 1 table were rounded wrongly by 0.01 and are now correct.
+  The rules and the saved results have not changed.
 
 ## Run it again
 

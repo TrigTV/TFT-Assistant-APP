@@ -1,9 +1,9 @@
 # TFT Match Data Pipeline
 
 Collects Teamfight Tactics matches from Riot's API, keeps every raw response, and
-turns them into a checked DuckDB database. A study built on it asks what Gold
-players do that Challengers don't, and a small local tool compares one player with
-others of their rank.
+turns them into a checked DuckDB database. A study built on it asks how final
+boards differ between ranks, and a small local tool compares one player with others of
+their rank.
 
 ```
 Riot API  ->  client with retries  ->  raw JSON archive  ->  validate  ->  DuckDB + Parquet
@@ -44,7 +44,7 @@ python scripts/fetch_patch_data.py                    # patch names, about 24 MB
 python scripts/build_patch_tables.py
 ```
 
-## What Gold players do differently
+## How final boards differ between ranks
 
 Eight differences between the final boards of Gold and Platinum games and those of
 Master, Grandmaster and Challenger games held on new players in North America, Europe
@@ -53,8 +53,8 @@ gold, more items on one-star units, fewer two-star 4-cost units and fewer active
 The claims and the rules for testing them were fixed before the test games were read, and
 the test was run once.
 
-These are differences between ranks. They don't prove that copying a habit raises a
-rank, and top players had also played far more games. The method, every result and what
+These are averages, not a measure of skill. They don't prove that copying a habit raises
+a rank, and top players had also played far more games. The method, every result and what
 failed are in [docs/LEAK_FINDER.md](docs/LEAK_FINDER.md).
 
 The name tool takes a Riot name, reads up to 60 of that player's ranked games and shows

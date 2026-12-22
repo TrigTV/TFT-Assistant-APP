@@ -30,9 +30,9 @@ function finding(h, peers) {
   let direction = '';
   if (h.closer !== null) {
     item.className = h.closer ? 'closer' : 'away';
-    direction = h.closer ? ' That is the way stronger players lean.' : ' Stronger players lean the other way.';
+    direction = h.closer ? ' Averages in Master+ games are further that way.' : ' Averages in Master+ games lean the other way.';
   }
-  item.append(element('b', `You finish with ${phrase} than other ${peers} players.`),
+  item.append(element('b', `You finish with ${phrase} than is usual for ${peers} players.`),
     `${number(h.habit, h.you)} against ${number(h.habit, h.usual)}, ${Math.min(99, Math.floor(100 * h.sure))}% sure.${direction}`);
   return item;
 }
@@ -53,7 +53,7 @@ function basis(r, peers, said) {
   if (!r.peers) return `${games}. The study covers Gold and up, so there is nobody of this rank to compare with.`;
   if (!r.enough) return `${games}. It takes at least 20 to say anything about you, so here are the numbers only.`;
   if (said.length) return `Based on ${games}.`;
-  return `Based on ${games}. Nothing stands out: with 98% confidence as the bar, you play like other ${peers} players so far.`;
+  return `Based on ${games}. Nothing stands out: with 98% confidence as the bar, none of these averages is clearly different from other ${peers} players.`;
 }
 
 function show(r) {
