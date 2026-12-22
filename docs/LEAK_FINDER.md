@@ -209,13 +209,30 @@ Three earlier versions were dropped, and their results are not used here.
    It also had too few boards to see the differences in unspent gold and unbuilt
    components.
 
+## Check the locked plans
+
+`docs/locked_plans/` holds a record for each part, written before its test: the time, and
+a SHA-256 fingerprint of the plan, the code and the trained model. The results are beside
+them. This compares one file with its record:
+
+```
+git show 04bd4f5:services/analytics/gaps.py | sha256sum     # part 1; part 2 is ac516b0
+```
+
+- The commits were made after both tests, so their dates do not show when the plans were
+  locked. A time-stamped copy of each plan was saved before its test. Those copies are
+  private for now.
+- The trained models are not in this repository, because they hold player IDs.
+- This page has changed since the second lock only to add its result, this section and the
+  link to the collecting guide.
+
 ## Run it again
 
 ```
 python scripts/collect_ranks.py             # first sample; run it twice, the second time with --fresh
 python scripts/build_database.py
 python scripts/leak_finder.py train
-python scripts/collect_ranks.py --fresh     # second sample; see the README for other servers
+python scripts/collect_ranks.py --fresh     # second sample; other servers: docs/COLLECTING.md
 python scripts/build_database.py
 python scripts/leak_finder.py confirm       # part 1, runs once
 python scripts/leak_finder.py pack

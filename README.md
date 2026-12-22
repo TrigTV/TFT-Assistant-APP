@@ -1,9 +1,9 @@
 # TFT Match Data Pipeline
 
 Collects Teamfight Tactics matches from Riot's API, keeps every raw response, and
-turns them into a checked DuckDB database that is ready to analyze.
-
-This is a command-line pipeline in Python. There is no app or web page yet.
+turns them into a checked DuckDB database. A study built on it asks what Gold
+players do that Challengers don't, and a small local tool compares one player with
+others of their rank.
 
 ```
 Riot API  ->  client with retries  ->  raw JSON archive  ->  validate  ->  DuckDB + Parquet
@@ -22,8 +22,8 @@ Riot API  ->  client with retries  ->  raw JSON archive  ->  validate  ->  DuckD
 - **Missing patch numbers.** Riot's Set 18 match data does not say which patch was
   played. The pipeline works it out from the match date and marks how sure it is.
 
-On 22 December 2026 my local database held 3,547 matches, 28,201 player results
-and 236,586 units. The match data itself is not in this repository.
+On 22 December 2026 my local database held 23,216 matches, 184,923 player results
+and 1,546,490 units. The match data itself is not in this repository.
 
 ## Try it
 
@@ -44,13 +44,37 @@ python scripts/fetch_patch_data.py                    # patch names, about 24 MB
 python scripts/build_patch_tables.py
 ```
 
+## What Gold players do differently
+
+Eight differences between the final boards of Gold and Platinum games and those of
+Master, Grandmaster and Challenger games held on new players in North America, Europe
+West and Korea. In Gold and Platinum games, for example, players end with more unspent
+gold, more items on one-star units, fewer two-star 4-cost units and fewer active traits.
+The claims and the rules for testing them were fixed before the test games were read, and
+the test was run once.
+
+These are differences between ranks. They don't prove that copying a habit raises a
+rank, and top players had also played far more games. The method, every result and what
+failed are in [docs/LEAK_FINDER.md](docs/LEAK_FINDER.md).
+
+The name tool takes a Riot name, reads up to 60 of that player's ranked games and shows
+how they differ from others of their rank. It gives a verdict only after 20 games and at
+98% confidence. On 216 new players its verdicts were right 90% of the time (95% range 83
+to 96), and about a third of players got one. It needs data you have collected and
+trained on yourself, because the trained files hold player IDs and are not in this
+repository. The steps are at the end of the study.
+
+```
+python apps/api/server.py                             # then open http://127.0.0.1:8770
+```
+
 ## Tests
 
 ```
 python -m unittest discover -s tests -t .
 ```
 
-107 tests, no key or connection needed. They run the real client against made-up
+140 tests, no key or connection needed. They run the real client against made-up
 Riot responses, and build real DuckDB files in temporary folders.
 
 ## Where things are
@@ -60,7 +84,9 @@ Riot responses, and build real DuckDB files in temporary folders.
 | `services/riot/` | Riot client, match collector and raw archive ([how collecting works](docs/COLLECTING.md)) |
 | `services/data/` | Parser, validator and DuckDB schema ([tables and checks](docs/DATABASE.md)) |
 | `services/patches/` | Patch calendar and display names ([how patches are assigned](docs/PATCH_KNOWLEDGE.md)) |
-| `scripts/` | The commands above |
+| `services/analytics/` | The study: habits, rank gaps and the one-player model ([method and results](docs/LEAK_FINDER.md)) |
+| `services/coach/`, `apps/` | The name tool |
+| `scripts/` | The commands for all of this |
 | `tests/` | One folder per service, plus the made-up responses |
 
 ## License

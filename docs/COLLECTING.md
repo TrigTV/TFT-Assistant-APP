@@ -62,7 +62,7 @@ The run ends with a summary. This one is from a simulated NA ladder, so the
 numbers are only indicative:
 
 ```
-HIGH ELO COLLECTION  na1 / americas  run 20260930T045656Z
+MATCH COLLECTION  na1 / americas  run 20260930T045656Z
 
 Players scanned       50 / 50
 PUUID lookups               0
@@ -81,6 +81,29 @@ Not collected:
   NA1_5100005790  RiotNotFound: Riot API returned 404 Not Found for ...
 
 Collection complete.
+```
+
+## A random sample of each rank
+
+```
+python scripts/collect_ranks.py --players 1 --matches-per-player 2    # small test first
+python scripts/collect_ranks.py --riot-id "Name#TAG"                  # 25 players per rank x 20 matches
+python scripts/collect_ranks.py --fresh                               # only players no earlier run has picked
+```
+
+`collect_high_elo.py` takes the best players. `collect_ranks.py` draws random
+active players from Gold, Platinum, Emerald, Diamond, Master and Challenger +
+Grandmaster, for comparing ranks. It uses the same archive, dedupe and resume
+rules. `state.json` records each player's group. The defaults take about an
+hour with a dev key. Players need 20 games this set, so casual players are left
+out. Below Master, players come from 12 random pages of the whole rank; the first
+two runs, on 2026-12-22, came from the first page of each division instead.
+
+Other servers work the same way. Riot limits each region separately, so runs on
+`na1`, `euw1` and `kr` can go side by side:
+
+```
+RIOT_PLATFORM=euw1 RIOT_REGION=europe python scripts/collect_ranks.py --fresh
 ```
 
 ## How the Riot client is built
