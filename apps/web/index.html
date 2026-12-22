@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Your TFT habits</title>
+<meta name="theme-color" content="#06141b">
+<link rel="icon" href="data:,">
+<link rel="preload" href="fonts/open-sans-v44-latin-wght.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="tool.css">
+<script type="module" src="tool.js"></script>
+</head>
+<body>
+<main>
+  <section class="tile ask">
+    <h1>What do you do differently?</h1>
+    <p>Type a Riot name. Your ranked games this set are compared with other players of your rank, and you only hear what they can back up.</p>
+    <form id="ask">
+      <label class="field"><span>Riot name and tag</span>
+        <input id="name" name="name" required maxlength="40" pattern=".+#.+" placeholder="Name#NA1" title="Name#NA1" autocomplete="off" autocapitalize="off" spellcheck="false"></label>
+      <label class="field"><span>Server</span>
+        <select id="server" name="server"><option value="NA1">North America</option><option value="EUW1">Europe West</option><option value="KR">Korea</option></select></label>
+      <button id="go">Look up</button>
+    </form>
+    <p id="status" role="status"></p>
+    <progress id="progress" max="1" value="0" aria-label="Games read" hidden></progress>
+  </section>
+  <section class="tile" id="report" tabindex="-1" hidden>
+    <header><h2 id="who"></h2><p id="basis"></p></header>
+    <ul id="findings"></ul>
+    <div class="scroll" tabindex="0" role="region" aria-label="Every habit measured">
+      <table>
+        <thead><tr><th scope="col">On your final boards</th><th scope="col">You</th><th scope="col" id="peers"></th><th scope="col">Master and up</th><th scope="col">Compared with your rank</th></tr></thead>
+        <tbody id="habits"></tbody>
+      </table>
+    </div>
+    <p class="small">The two comparison columns are adjusted to games as long as yours, on the same days. A verdict needs 20 games and at least 98% confidence. It describes how you play. It doesn’t prove that changing it would raise your rank.</p>
+  </section>
+</main>
+<footer class="small">This project isn’t endorsed by Riot Games and doesn’t reflect the views or opinions of Riot Games or anyone officially involved in producing or managing Riot Games properties. Riot Games and all associated properties are trademarks or registered trademarks of Riot Games, Inc.</footer>
+</body>
+</html>
