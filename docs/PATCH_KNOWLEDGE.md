@@ -43,9 +43,8 @@ checked-in calendar `data/patch_calendar.csv`:
 
 ```
 patch,client_version,released_on,source,drop_evidence,label_confidence
-18.2,16.18,2026-09-09,Patch notes (placeholder),,inferred
-18.3,16.19,2026-09-23,Patch notes (placeholder),,inferred
-18.4,16.20,2026-10-07,Patch notes (placeholder),,inferred
+18.4,16.20,2026-10-07,<Riot's patch schedule>,,inferred
+19.2,16.24,2026-12-15,<Riot's patch schedule>,,inferred
 ```
 
 - `patch` is the TFT patch-notes label; `client_version` is the game client
@@ -54,7 +53,11 @@ patch,client_version,released_on,source,drop_evidence,label_confidence
   two-week cadence and CommunityDragon's latest folder (16.20, 2026-10-07),
   hence `label_confidence = inferred`.
 - `released_on` is the Pacific date the patch went live, usually a Wednesday.
-  `source` is "Patch notes (placeholder)" until real patch notes are linked.
+  `source` is Riot's published schedule since 2026-12-22; it lists planned dates,
+  not proof that a patch shipped. 19.1 was planned for December 1, but ranked
+  games were still Set 18 early on December 2, so its row says December 2.
+- CommunityDragon had no Set 19 names in any folder on 2026-12-22 (16.24 is its
+  newest), so Set 19 IDs stay raw and the 18.7 to 19.2 client versions are guesses.
 - `drop_evidence` records what showed the patch dropped: server downtime or a
   Riot routine-maintenance notice, with its time. Empty until observed.
 - CommunityDragon folder dates are extraction times and are not used as

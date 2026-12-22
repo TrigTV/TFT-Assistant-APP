@@ -60,8 +60,8 @@ class LoadTests(unittest.TestCase):
 
     def test_loads_the_checked_in_calendar(self):
         cal = load_calendar()
-        self.assertEqual([r.patch for r in cal.rows], ["18.2", "18.3", "18.4"])
-        self.assertTrue(all(r.released_on.weekday() == 2 for r in cal.rows))   # Wednesdays
+        self.assertEqual([r.patch for r in cal.rows], ["18.2", "18.3", "18.4", "18.5", "18.6", "18.7", "19.1", "19.2"])
+        self.assertTrue(all(r.released_on.weekday() in (1, 2, 3) for r in cal.rows))   # Riot: Tuesday to Thursday
 
     def test_rejects_bad_rows(self):
         cases = {

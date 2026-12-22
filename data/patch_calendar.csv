@@ -1,4 +1,9 @@
 patch,client_version,released_on,source,drop_evidence,label_confidence
-18.2,16.18,2026-09-09,Patch notes (placeholder),,inferred
-18.3,16.19,2026-09-23,Patch notes (placeholder),,inferred
-18.4,16.20,2026-10-07,Patch notes (placeholder),,inferred
+18.2,16.18,2026-09-10,https://support.riotgames.com/tft/events/patch-schedule-teamfight-tactics,,inferred
+18.3,16.19,2026-09-23,https://support.riotgames.com/tft/events/patch-schedule-teamfight-tactics,,inferred
+18.4,16.20,2026-10-07,https://support.riotgames.com/tft/events/patch-schedule-teamfight-tactics,,inferred
+18.5,16.21,2026-10-21,https://support.riotgames.com/tft/events/patch-schedule-teamfight-tactics,,inferred
+18.6,16.22,2026-11-04,https://support.riotgames.com/tft/events/patch-schedule-teamfight-tactics,,inferred
+18.7,16.23,2026-11-17,https://support.riotgames.com/tft/events/patch-schedule-teamfight-tactics,,inferred
+19.1,16.24,2026-12-02,https://support.riotgames.com/tft/events/patch-schedule-teamfight-tactics,Planned for 2026-12-01 but Set 18 ranked games ran until 2026-12-02 08:59 UTC; first Set 19 game in our data 2026-12-04 03:42 UTC,inferred
+19.2,16.24,2026-12-15,https://support.riotgames.com/tft/events/patch-schedule-teamfight-tactics,,inferred
