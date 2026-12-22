@@ -167,6 +167,17 @@ enough ranked games to check.
   and those were right 47% of the time.
 - Each server alone has too few calls to settle anything by itself.
 
+### The tool people use
+
+The model above holds the IDs of its 747 players and needs large packages. The name tool
+does the same sums from averages: each server and rank as one line, from at least 24 players.
+
+- On all 216 players of the second test, with every game they had, it gave the same 179
+  verdicts and the same numbers as the tested version.
+- The tested version leaves a player out of their own comparison group. The averages can't.
+  For the 447 players of the second sample, who are in those groups, the tool stays silent
+  on 15 of the 117 verdicts the tested version gives. The rest are the same.
+
 ## Part 3: what wins a fight
 
 The last two players in a game fight each other, and in 99% of games they go out in the
@@ -231,11 +242,13 @@ git show 04bd4f5:services/analytics/gaps.py | sha256sum     # part 1; part 2 is 
 - The commits were made after both tests, so their dates do not show when the plans were
   locked. A time-stamped copy of each plan was saved before its test. Those copies are
   private for now.
-- The trained models are not in this repository, because they hold player IDs.
+- The trained models are not in this repository, because they hold player IDs. The averages
+  taken from the second one are in `services/name_tool/reference.json`, with its fingerprint.
 - Since the second lock this page has gained its result, this section and the link to the
   collecting guide. The title and summary are worded more strictly, two limits were added,
   and three figures in the part 1 table were rounded wrongly by 0.01 and are now correct.
-  The rules and the saved results have not changed.
+  The section on the tool people use was added with the tool. The rules and the saved
+  results have not changed.
 
 ## Run it again
 
@@ -250,4 +263,5 @@ python scripts/leak_finder.py pack
 python scripts/collect_ranks.py --fresh --players 12 --matches-per-player 45 --min-games 45   # third sample
 python scripts/build_database.py
 python scripts/leak_finder.py check-tool    # part 2, runs once
+python scripts/share_reference.py           # averages for the name tool
 ```

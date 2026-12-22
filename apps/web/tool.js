@@ -30,7 +30,8 @@ function finding(h, peers) {
   let direction = '';
   if (h.closer !== null) {
     item.className = h.closer ? 'closer' : 'away';
-    direction = h.closer ? ' Averages in Master+ games are further that way.' : ' Averages in Master+ games lean the other way.';
+    const higher = h.closer === (h.verdict === 'higher');
+    direction = ` In the study, Master+ games averaged ${higher ? 'higher' : 'lower'} than Gold and Platinum games.`;
   }
   item.append(element('b', `You finish with ${phrase} than is usual for ${peers} players.`),
     `${number(h.habit, h.you)} against ${number(h.habit, h.usual)}, ${Math.min(99, Math.floor(100 * h.sure))}% sure.${direction}`);

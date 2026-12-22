@@ -57,16 +57,25 @@ These are averages, not a measure of skill. They don't prove that copying a habi
 a rank, and top players had also played far more games. The method, every result and what
 failed are in [docs/LEAK_FINDER.md](docs/LEAK_FINDER.md).
 
-The name tool takes a Riot name, reads up to 60 of that player's ranked games and shows
-how they differ from others of their rank. It gives a verdict only after 20 games and at
-98% confidence. On 216 new players its verdicts were right 90% of the time (95% range 83
-to 96), and about a third of players got one. It needs data you have collected and
-trained on yourself, because the trained files hold player IDs and are not in this
-repository. The steps are at the end of the study.
+## The name tool
+
+Takes a Riot name, reads up to 60 of that player's ranked games and shows how their final
+boards differ from others of their rank. It gives a verdict only after 20 games and at 98%
+confidence. On 216 new players its verdicts were right 90% of the time (95% range 83 to
+96), and about a third of players got one after 20 games.
+
+It runs without the steps above. It needs one package and your own Riot key, and no
+training: what the study learned is in a 17 KB file of averages, with no player in it.
 
 ```
+python -m pip install riotwatcher==3.3.1
+cp .env.example .env                                  # then set RIOT_API_KEY
 python apps/api/server.py                             # then open http://127.0.0.1:8770
 ```
+
+It covers Set 19, from Gold up, in North America, Europe West and Korea. The page is only
+open to your own computer. A new player takes up to 63 requests to Riot. After that only
+nine numbers, the day and the last round are kept for each game.
 
 ## Tests
 
@@ -74,7 +83,7 @@ python apps/api/server.py                             # then open http://127.0.0
 python -m unittest discover -s tests -t .
 ```
 
-140 tests, no key or connection needed. They run the real client against made-up
+147 tests, no key or connection needed. They run the real client against made-up
 Riot responses, and build real DuckDB files in temporary folders.
 
 ## Where things are
@@ -85,7 +94,8 @@ Riot responses, and build real DuckDB files in temporary folders.
 | `services/data/` | Parser, validator and DuckDB schema ([tables and checks](docs/DATABASE.md)) |
 | `services/patches/` | Patch calendar and display names ([how patches are assigned](docs/PATCH_KNOWLEDGE.md)) |
 | `services/analytics/` | The study: habits, rank gaps and the one-player model ([method and results](docs/LEAK_FINDER.md)) |
-| `services/coach/`, `apps/` | The name tool |
+| `services/coach/` | The one-player report as the study tested it |
+| `services/name_tool/`, `apps/` | The name tool |
 | `scripts/` | The commands for all of this |
 | `tests/` | One folder per service, plus the made-up responses |
 
