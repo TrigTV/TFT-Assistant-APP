@@ -30,7 +30,7 @@ class RawStoreTests(unittest.TestCase):
 
 
 class FirstDataFlowTests(unittest.TestCase):
-    """Milestone 1: Riot ID -> PUUID -> match IDs -> match -> raw JSON on disk."""
+    """Riot ID -> PUUID -> match IDs -> match -> raw JSON on disk."""
 
     def test_end_to_end_saves_raw_json_untouched(self):
         with tempfile.TemporaryDirectory() as d, standard_riot():

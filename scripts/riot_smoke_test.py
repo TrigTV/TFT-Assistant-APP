@@ -4,7 +4,7 @@
 
 Authenticates, looks up the player, lists their match IDs, downloads one match
 and saves it untouched to storage/raw/riot/matches/. Exit code 0 means
-Compartment 1 is working with the current key.
+the current key works.
 """
 
 from __future__ import annotations
