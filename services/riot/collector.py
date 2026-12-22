@@ -1,4 +1,4 @@
-"""A raw match library built from high Elo players.
+"""Milestone 2: a raw match library built from high Elo players.
 
     Challenger + Grandmaster ladders -> PUUIDs -> match IDs -> dedupe
         -> each unseen match downloaded once -> MatchArchive (raw JSON + metadata)
