@@ -1,4 +1,4 @@
-"""Collect raw TFT matches from the Challenger and Grandmaster ladders (Milestone 2).
+"""Collect raw TFT matches from the Challenger and Grandmaster ladders.
 
     python scripts/collect_high_elo.py --players 5 --matches-per-player 5   # small test first
     python scripts/collect_high_elo.py                                     # 50 players x 20 matches

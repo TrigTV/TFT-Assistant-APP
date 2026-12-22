@@ -1,6 +1,6 @@
-# Milestone 4: Patch knowledge (design)
+# Patch knowledge
 
-Status: design draft, 2026-10-18. Nothing here is implemented yet.
+Status: built on 2026-10-18, except the validation additions listed below.
 
 ## Problem
 
@@ -48,8 +48,8 @@ patch,client_version,released_on,source,drop_evidence,label_confidence
 ```
 
 - `patch` is the TFT patch-notes label; `client_version` is the game client
-  version CommunityDragon uses for its folders. The owner says the live patch
-  is 18.4 as of 2026-10-18. The 18.x to 16.x pairing is inferred from the
+  version CommunityDragon uses for its folders. The live patch was
+  18.4 on 2026-10-18. The 18.x to 16.x pairing is inferred from the
   two-week cadence and CommunityDragon's latest folder (16.20, 2026-10-07),
   hence `label_confidence = inferred`.
 - `released_on` is the Pacific date the patch went live, usually a Wednesday.
@@ -113,7 +113,7 @@ with a SHA-256, in the same way as the raw match archive.
 
 ## Decisions
 
-Decided 2026-10-18 by the owner:
+Decided 2026-10-18:
 - Patch dates: the Wednesday drop day, with "Patch notes (placeholder)" as the
   source and drop evidence (downtime or maintenance notice) noted when seen.
 - Schema version 1 while testing.
@@ -135,7 +135,7 @@ python scripts/build_patch_tables.py
 Result on the current database: every unit (66), item (139) and trait (36)
 is named for 18.2, 18.3 and 18.4. One 18.2 item (`DA_Artifact_Hullcrusher`)
 comes from the 18.3 file. `build_database.py` does not call the patch build
-yet, and the validation additions below are not implemented.
+yet, and the validation additions above are not implemented.
 
 ## Not in scope
 
