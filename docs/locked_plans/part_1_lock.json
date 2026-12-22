@@ -1,0 +1,20 @@
+{
+  "locked_at": "2026-12-22T11:25:33Z",
+  "test_collections": [
+    "20261222T110252Z",
+    "20261222T110258Z",
+    "20261222T110303Z"
+  ],
+  "sha256": {
+    "docs/LEAK_FINDER.md": "8ec9a8e05d55a147d3acad867d3f45153a181b59279f14a42b17f7da22c9a929",
+    "scripts/leak_finder.py": "3d0440852c4e82b495a50a6b272cfb82971deb5643f0d8f1302cc3dbf22057ff",
+    "services/analytics/__init__.py": "7ab94d81cab67e18160a70c18a69645d1a179b9a2da2a885d17a855be7b8de0e",
+    "services/analytics/boards.py": "dafa9970f222858a82ef1a8d867e167f9f2e4ae0b1c4cabe60ce004bb790aeac",
+    "services/analytics/features.py": "856402a6b4c7d0659271eaaa4bb62f3ab80d1f88a1d0d2c44bc187cf775c2900",
+    "services/analytics/gaps.py": "5376b8aec87a089413df224d1c9dadec2c5e1758ca1d63ff02752655afc640b1",
+    "services/analytics/habits.py": "d15c53aa06b9d910d5793524dbeb1ca6ff7560c6fec4bbe460e0f0888a2063cf",
+    "services/analytics/leaks.py": "4ebddc075f4d945fd33af08bd9223ef1286a4b6c6536931326664e6654f11255",
+    "services/analytics/strength.py": "a447763e237369f4ff3a5c9814c62ea502b8312b446ea1f9247fc4d1264bc47c",
+    "storage/processed/leak_finder.pkl": "149a08696378e0e8961ede4631370e66a1c23f652c67e3ce0454c5a90e79f541"
+  }
+}

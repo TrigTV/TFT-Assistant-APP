@@ -1,3 +1,7 @@
 riotwatcher==3.3.1  # MIT, https://github.com/pseudonym117/Riot-Watcher
 duckdb==1.5.6     # MIT, https://github.com/duckdb/duckdb
+numpy==2.2.3      # BSD-3-Clause, services/analytics
+pandas==2.2.3     # BSD-3-Clause, services/analytics
+scikit-learn==1.6.1  # BSD-3-Clause, services/analytics
+scipy==1.15.2     # BSD-3-Clause, services/analytics
 tzdata==2025.1    # Apache-2.0, time zones for zoneinfo on Windows
